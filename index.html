@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#080d18" />
+  <title>Hand Figure Motion — 3D Lab</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#080d18;color:#eef5ff}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18}
+    #cam,#scene,#skeleton{position:fixed;inset:0;width:100%;height:100%}#cam{object-fit:cover;filter:brightness(.42) saturate(.72);transform:scaleX(-1)}
+    #scene{z-index:1}#skeleton{z-index:2;pointer-events:none}
+    .shade{position:fixed;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,19,.82),transparent 28%,transparent 68%,rgba(4,9,19,.88))}
+    header{position:fixed;z-index:5;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#24d6df,#7768ff);display:grid;place-items:center;font-size:21px;box-shadow:0 8px 28px #22d5e455}
+    h1{font-size:15px;margin:0;letter-spacing:.2px}.sub{font-size:10px;color:#9eb2cc;margin-top:2px}.status{border:1px solid #ffffff22;background:#0c1728cc;border-radius:30px;padding:8px 11px;font-size:11px;display:flex;align-items:center;gap:7px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:50%;background:#f5b84b}.dot.on{background:#42e3a4;box-shadow:0 0 10px #42e3a4}
+    #hud{position:fixed;z-index:5;top:76px;right:14px;font-size:10px;color:#c6d7ed;background:#091323a8;border:1px solid #ffffff15;border-radius:12px;padding:7px 10px;backdrop-filter:blur(10px)}
+    .panel{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:12px;border:1px solid #ffffff20;border-radius:20px;background:rgba(7,15,29,.88);backdrop-filter:blur(18px);box-shadow:0 14px 50px #0008}
+    .hint{text-align:center;font-size:11px;color:#c7d6e9;margin:0 0 10px}.actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.btn{border:1px solid #ffffff20;border-radius:13px;background:#14243a;color:#edf6ff;min-height:54px;padding:7px 3px;font:inherit;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:manipulation}.btn b{font-size:19px;font-weight:500}.btn.primary{background:linear-gradient(135deg,#147f91,#3658b8);border-color:#6be5ee66}.btn:active{transform:scale(.97)}.bottomrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.setting{font-size:10px;color:#b9cbe0;background:#101e32;border:1px solid #ffffff14;border-radius:12px;padding:8px}.setting label{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.setting input{width:100%;accent-color:#43dce5}.extra{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}.extra .btn{min-height:38px;flex-direction:row;font-size:10px}.bottomrow .btn{min-width:70px}.bottomrow .btn{flex:1;min-height:38px;flex-direction:row;font-size:11px}.select{background:#14243a;color:#fff;border:1px solid #ffffff22;border-radius:11px;padding:8px;font:inherit;font-size:11px;min-width:0;flex:1}
+    #status{position:fixed;z-index:6;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:15px;line-height:1.8;pointer-events:none;text-shadow:0 2px 15px #000;transition:opacity .3s}#status small{display:block;color:#b8c8dc;font-size:11px}
+    @media(orientation:landscape){header{padding:10px 14px}.panel{left:auto;right:12px;bottom:12px;width:min(430px,45vw);max-height:calc(100dvh - 85px);overflow:auto}#hud{top:62px;right:auto;left:14px}.actions{grid-template-columns:repeat(5,1fr)}}
+  </style>
+</head>
+<body>
+  <video id="cam" autoplay playsinline muted></video><canvas id="skeleton"></canvas><canvas id="scene"></canvas><div class="shade"></div>
+  <header><div class="brand"><div class="logo">✋</div><div><h1>HAND FIGURE MOTION</h1><div class="sub">3D PHYSICS LAB · إصدار تجريبي مطوّر</div></div></div><div class="status"><i class="dot" id="dot"></i><span id="stateLabel">بانتظار التشغيل</span></div></header>
+  <div id="hud">الأيدي: 0 · الأجسام: 0</div>
+  <div id="status">مختبر حركة اليد ثلاثي الأبعاد<small>اضغط «تشغيل الكاميرا» واسمح بالوصول للكاميرا</small></div>
+  <section class="panel"><p class="hint" id="hint">قرّب الإبهام والسبابة للإمساك، ثم افتحهما للإفلات</p>
+    <div class="actions">
+      <button class="btn primary" id="start"><b>▶</b>تشغيل الكاميرا</button>
+      <button class="btn" data-add="sphere"><b>●</b>كرة</button>
+      <button class="btn" data-add="box"><b>▣</b>مكعب</button>
+      <button class="btn" data-add="ring"><b>◎</b>حلقة</button>
+      <button class="btn" data-add="crystal"><b>◇</b>كريستال</button>
+    </div>
+    <div class="extra"><button class="btn" data-add="cone">▲ مخروط</button><button class="btn" data-add="cylinder">▤ أسطوانة</button><button class="btn" data-add="knot">✿ عقدة</button></div>
+    <div class="settings">
+      <div class="setting"><label for="gravity">الجاذبية <b id="gravityValue">980</b></label><input id="gravity" type="range" min="0" max="1800" value="980" step="20"></div>
+      <div class="setting"><label for="bounce">قوة الارتداد <b id="bounceValue">62%</b></label><input id="bounce" type="range" min="0" max="100" value="62" step="1"></div>
+    </div>
+    <div class="bottomrow"><select class="select" id="cameraMode"><option value="user">الكاميرا الأمامية</option><option value="environment">الكاميرا الخلفية</option></select><button class="btn" id="pause">Ⅱ إيقاف مؤقت</button><button class="btn" id="clear">مسح</button><button class="btn" id="reset">↺ ضبط</button><button class="btn" id="landscape">↔ أفقي</button><button class="btn" id="fullscreen">⛶ شاشة كاملة</button></div>
+  </section>
+  <script type="module" src="/src/main.js"></script>
+</body></html>
